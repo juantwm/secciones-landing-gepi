@@ -1,0 +1,61 @@
+:root {
+  /* Paleta 8 — Superficies claras (Papel marfil / Ingeniería editorial) */
+  --color-surface-primary: 246 245 240;     /* #F6F5F0 papel marfil */
+  --color-surface-secondary: 237 236 229;   /* #EDECE5 papel técnico suave */
+  --color-surface-elevated: 255 255 255;    /* #FFFFFF superficie elevada */
+  --color-surface-scrim: 15 37 55;          /* #0F2537 azul marino acero */
+
+  /* Paleta 16 — Superficies de impacto / arquitectura (Cianotipo) */
+  --color-surface-blueprint: 18 58 99;      /* #123A63 cianotipo */
+  --color-surface-deep: 15 37 55;           /* #0F2537 contraste profundo */
+  --color-surface-carbon: 20 20 19;         /* #141413 carbón técnico */
+
+  /* Respaldos visuales (placeholders y fallback de carga) */
+  --color-fallback-muted: 229 233 238;
+  --color-fallback-accent: 169 193 218;     /* #A9C1DA cian plano */
+  --color-fallback-contrast: 18 58 99;      /* #123A63 cianotipo */
+
+  /* Tintas sobre superficie clara (WCAG AA+ verificado sobre #F6F5F0) */
+  --color-ink-primary: 15 37 55;            /* #0F2537 azul marino acero (14.1:1) */
+  --color-ink-secondary: 74 96 114;         /* #4A6072 gris pizarra (6.1:1) */
+  --color-ink-muted: 74 96 114;             /* #4A6072 gris pizarra (6.1:1) */
+  --color-ink-inverse: 244 247 250;         /* #F4F7FA blanco técnico */
+
+  /* Tintas sobre superficie cianotipo / profunda (WCAG AA+ verificado sobre #123A63 y #0F2537) */
+  --color-ink-on-blueprint: 244 247 250;       /* #F4F7FA blanco técnico (10.9:1) */
+  --color-ink-on-blueprint-muted: 169 193 218; /* #A9C1DA cian plano (5.86:1) */
+
+  /* Bordes, acentos y foco (sin azul genérico blue-600) */
+  --color-line-subtle: 214 218 221;         /* equivalente sólido de #0F2537 al ~15% sobre #F6F5F0 */
+  --color-line-strong: 15 37 55;            /* #0F2537 */
+  --color-accent-primary: 18 58 99;         /* #123A63 cianotipo */
+  --color-accent-on-primary: 244 247 250;   /* #F4F7FA blanco técnico */
+  --color-accent-cyan: 169 193 218;         /* #A9C1DA cian plano */
+  --color-focus-visible: 18 58 99;          /* #123A63 */
+  --color-focus-on-blueprint: 169 193 218;  /* #A9C1DA */
+
+  /* Tipografías oficiales (Google Fonts — sin Inter) */
+  --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-sans: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Radios y contenedor editorial */
+  --radius-card: 1.25rem;
+  --radius-pill: 9999px;
+  --radius-tech-sm: 4px;
+  --radius-tech-md: 6px;
+  --max-w-editorial: 80rem;
+  --max-w-editorial-wide: 90rem;
+
+  /* Sombras editoriales */
+  --shadow-editorial: 0 18px 40px -24px rgb(15 37 55 / 0.22);
+  --shadow-drawer: -16px 0 48px -16px rgb(15 37 55 / 0.28);
+
+  /* Movimiento verificable */
+  --duration-micro: 280ms;
+  --duration-exit: 200ms;
+  --duration-stage: 380ms;
+  --duration-reduced: 120ms;
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-mechanical: cubic-bezier(0.16, 1, 0.3, 1);
+}
