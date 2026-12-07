@@ -1,90 +1,177 @@
-import { useCallback, useId, useState } from 'react';
-import { ServiceCard } from './components/ServiceCard';
-import { ServiceDetailDrawer } from './components/ServiceDetailDrawer';
-import { servicesData } from './data/services.data';
-import { useReducedMotion } from './hooks/useReducedMotion';
-import type { ServicesSectionProps } from './types/services.types';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useGSAP } from '@gsap/react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import {
+  servicesSectionData,
+  type ServiceBandData,
+  type ServiceBandId,
+  type ServicesSectionData,
+} from '../../data/problemServices';
+import { ClientPortalWidget } from './components/ClientPortalWidget';
+import { RbacMatrixWidget } from './components/RbacMatrixWidget';
+import { ServiceBand } from './components/ServiceBand';
+import { WebhookInspectorWidget } from './components/WebhookInspectorWidget';
+
+gsap.registerPlugin(ScrollTrigger);
+
+const DESKTOP_MOTION_QUERY =
+  '(min-width: 1024px) and (prefers-reduced-motion: no-preference)';
+
+export interface ServicesSectionProps {
+  readonly data?: ServicesSectionData;
+  readonly id?: string;
+  readonly className?: string;
+}
+
+function renderBandPanelSlot(band: ServiceBandData) {
+  switch (band.widgetKind) {
+    case 'rbac-matrix':
+      return <RbacMatrixWidget data={band.widgetData} />;
+    case 'webhook-inspector':
+      return <WebhookInspectorWidget data={band.widgetData} />;
+    case 'client-portal':
+      return <ClientPortalWidget data={band.widgetData} />;
+  }
+}
 
 export function ServicesSection({
-  id = 'servicios',
-  data = servicesData,
-  isAboveTheFold = false,
-  onServiceOpen,
-  onSimulatedCtaClick,
+  data = servicesSectionData,
+  id,
+  className = '',
 }: ServicesSectionProps) {
+  const sectionRef = useRef<HTMLElement>(null);
+  const refreshFrameRef = useRef<number | null>(null);
+  const hasToggledRef = useRef<boolean>(false);
+
   const headingId = useId();
-  const prefersReducedMotion = useReducedMotion();
-  const [activeServiceId, setActiveServiceId] = useState<string | null>(null);
+  const bandIdPrefix = useId();
 
-  const activeService =
-    data.services.find((service) => service.id === activeServiceId) ?? null;
-
-  const handleSelectService = useCallback(
-    (serviceId: string) => {
-      setActiveServiceId(serviceId);
-      onServiceOpen?.(serviceId);
-    },
-    [onServiceOpen],
+  const [activeServiceId, setActiveServiceId] = useState<ServiceBandId | null>(
+    data.defaultExpandedId,
   );
 
-  const handleCloseDrawer = useCallback(() => {
-    setActiveServiceId(null);
+  const sectionId = id ?? data.sectionId;
+
+  const scheduleScrollTriggerRefresh = useCallback(() => {
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    if (refreshFrameRef.current !== null) {
+      window.cancelAnimationFrame(refreshFrameRef.current);
+    }
+
+    refreshFrameRef.current = window.requestAnimationFrame(() => {
+      refreshFrameRef.current = null;
+      ScrollTrigger.refresh();
+    });
   }, []);
+
+  useEffect(() => {
+    return () => {
+      if (refreshFrameRef.current !== null) {
+        window.cancelAnimationFrame(refreshFrameRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!hasToggledRef.current || typeof window === 'undefined') {
+      return;
+    }
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      scheduleScrollTriggerRefresh();
+    }
+  }, [activeServiceId, scheduleScrollTriggerRefresh]);
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+
+      mm.add(DESKTOP_MOTION_QUERY, () => {
+        gsap.from('[data-services-reveal]', {
+          y: 14,
+          opacity: 0,
+          duration: 0.48,
+          stagger: 0.08,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: 'top 82%',
+            once: true,
+          },
+        });
+      });
+    },
+    { scope: sectionRef },
+  );
+
+  const handleToggleBand = (bandId: ServiceBandId) => {
+    hasToggledRef.current = true;
+    setActiveServiceId((current) => (current === bandId ? null : bandId));
+  };
 
   return (
     <section
-      id={id}
+      ref={sectionRef}
+      id={sectionId}
       aria-labelledby={headingId}
-      className="border-t border-accent-cyan/20 bg-surface-blueprint bg-[linear-gradient(to_right,rgb(var(--color-accent-cyan)/0.07)_1px,transparent_1px),linear-gradient(to_bottom,rgb(var(--color-accent-cyan)/0.07)_1px,transparent_1px)] bg-[size:40px_40px] py-20 text-ink-on-blueprint sm:py-24 lg:py-32"
+      className={[
+        'surface-dark w-full overflow-x-clip border-t border-hairline-dark bg-carbon py-20 text-ink-on-dark sm:py-28 lg:py-32 forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:text-[CanvasText]',
+        className,
+      ]
+        .filter(Boolean)
+        .join(' ')}
     >
-      <div className="mx-auto w-full max-w-editorial-wide px-4 sm:px-6 lg:px-8">
-        <header className="max-w-3xl">
-          {data.sectionEyebrow && (
-            <p className="inline-block max-w-full border border-accent-cyan/30 bg-surface-deep/65 px-3 py-1 font-mono text-xs font-medium uppercase tracking-[0.11em] text-accent-cyan break-words [clip-path:polygon(0_0,calc(100%-8px)_0,100%_8px,100%_100%,0_100%)] forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:text-[CanvasText]">
-              {data.sectionEyebrow}
-            </p>
-          )}
+      <div className="mx-auto w-full max-w-swiss px-4 sm:px-6 lg:px-8">
+        <div
+          data-services-reveal=""
+          className="flex flex-col justify-between gap-6 pb-14 lg:flex-row lg:items-end"
+        >
           <h2
             id={headingId}
-            className="mt-5 font-display text-[1.875rem] font-semibold leading-[1.1] tracking-[-0.03em] text-ink-on-blueprint break-words [overflow-wrap:anywhere] [text-wrap:balance] sm:text-5xl sm:leading-[1.06] lg:text-[3.5rem] lg:leading-[1.06] xl:text-[4rem]"
+            className="max-w-[20ch] break-words font-display text-[clamp(2rem,4.2vw,3.6rem)] font-bold leading-[1.05] tracking-[-0.03em] text-ink-on-dark"
           >
-            {data.sectionTitle}
+            {data.heading}
           </h2>
-          {data.sectionSubtitle && (
-            <p className="mt-6 max-w-[58ch] font-sans text-base leading-[1.65] tracking-[0.005em] text-ink-on-blueprint-muted break-words [text-wrap:pretty] sm:text-lg">
-              {data.sectionSubtitle}
-            </p>
-          )}
-        </header>
+          <p className="max-w-[44ch] break-words text-base leading-[1.6] text-ink-on-dark-muted">
+            {data.lead}
+          </p>
+        </div>
 
-        <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2 lg:mt-16 lg:grid-cols-3 lg:gap-6">
-          {data.services.map((service, index) => (
-            <div
-              key={service.id}
-              className={
-                index === 2 ? 'h-full md:col-span-2 lg:col-span-1' : 'h-full'
-              }
-            >
-              <ServiceCard
-                service={service}
-                isOpen={activeServiceId === service.id}
-                prefersReducedMotion={prefersReducedMotion}
-                isAboveTheFold={isAboveTheFold}
-                onSelect={handleSelectService}
-              />
-            </div>
-          ))}
+        {/* 3 Bandas horizontales full-width separadas por 1px */}
+        <div
+          data-services-reveal=""
+          role="region"
+          aria-label={data.accordionListAriaLabel}
+          className="min-w-0 divide-y divide-hairline-dark border-b border-t border-hairline-dark forced-colors:divide-[CanvasText] forced-colors:border-[CanvasText]"
+        >
+          {data.bands.map((band) => {
+            const isExpanded = activeServiceId === band.id;
+            const triggerId = `${bandIdPrefix}-trigger-${band.id}`;
+            const panelId = `${bandIdPrefix}-panel-${band.id}`;
+
+            return (
+              <ServiceBand
+                key={band.id}
+                band={band}
+                isExpanded={isExpanded}
+                triggerId={triggerId}
+                panelId={panelId}
+                expandActionLabel={data.expandActionLabel}
+                collapseActionLabel={data.collapseActionLabel}
+                onToggle={() => handleToggleBand(band.id)}
+                onHeightSettled={scheduleScrollTriggerRefresh}
+              >
+                {renderBandPanelSlot(band)}
+              </ServiceBand>
+            );
+          })}
         </div>
       </div>
-
-      <ServiceDetailDrawer
-        service={activeService}
-        closeDrawerAriaLabel={data.closeDrawerAriaLabel}
-        keyPointsHeading={data.keyPointsHeading}
-        prefersReducedMotion={prefersReducedMotion}
-        onClose={handleCloseDrawer}
-        onSimulatedCtaClick={onSimulatedCtaClick}
-      />
     </section>
   );
 }
